@@ -178,6 +178,8 @@ all.notices.url=/oaones/messagesend/noticePopup.jsp?mode=history
 | 发送计划任务 | 在 Ecology「计划任务」登记 `com.customization.oaones.messagesend.NoticeDeliveryJob`，例如 Quartz `0 0/1 * * * ?` 每分钟执行一次。可优先在一个应用节点运行；勾了消息或邮件的已发布通知到生效后由它处理，未启用计划任务不会自动投递这两种渠道。 |
 
 两个ecode只启用init.js即可，需要前置加载，register已不再适配本项目。
+计划任务配置按天执行即可，不要按分钟，太过频繁，如果遇到大面积通知，可能会有性能问题，属于泛微架构问题。
+项目前端依赖：https://github.com/oaones0-ai/oaones-scripts.git
 
 ## 6. 常见问题
 
