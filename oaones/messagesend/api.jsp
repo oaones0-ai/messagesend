@@ -1,0 +1,1 @@
+<%@ page language="java" contentType="application/json; charset=UTF-8" pageEncoding="UTF-8" trimDirectiveWhitespaces="true" %><%@ page import="com.customization.oaones.messagesend.NoticeEndpoint" %><% NoticeEndpoint.service(request, response); %>

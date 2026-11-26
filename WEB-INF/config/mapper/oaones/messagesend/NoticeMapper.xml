@@ -1,0 +1,663 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.customization.oaones.messagesend.NoticeMapper">
+    <resultMap id="publicNoticeType" type="com.customization.oaones.messagesend.NoticeTypes$Option">
+        <constructor>
+            <idArg column="option_id" javaType="_int"/>
+            <arg column="option_name" javaType="string"/>
+            <arg column="is_cancelled" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="candidate" type="com.customization.oaones.messagesend.NoticeStore$Candidate">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="sort_at" javaType="_long"/>
+            <arg column="manage_scope_id" javaType="_int"/>
+            <arg column="row_version" javaType="_long"/>
+            <arg column="last_viewed" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="notice" type="com.customization.oaones.messagesend.NoticeStore$Notice">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="effective_at" javaType="_long"/>
+            <arg column="manage_scope_id" javaType="_int"/>
+            <arg column="row_version" javaType="_long"/>
+            <arg column="last_viewed" javaType="java.lang.Long"/>
+            <arg column="last_popup_viewed" javaType="java.lang.Long"/>
+            <arg column="title" javaType="string"/>
+            <arg column="summary" javaType="string"/>
+            <arg column="notice_type" javaType="_int"/>
+            <arg column="expires_at" javaType="java.lang.Long"/>
+            <arg column="popup_enabled" javaType="_int"/>
+            <arg column="range_config" javaType="string"/>
+            <arg column="body_format" javaType="_int"/>
+            <arg column="repeat_unit" javaType="_int"/>
+            <arg column="repeat_seconds" javaType="_int"/>
+            <arg column="message_type_id" javaType="string"/>
+            <arg column="email_enabled" javaType="_int"/>
+            <arg column="publish_status" javaType="_int"/>
+            <arg column="published_at" javaType="java.lang.Long"/>
+            <arg column="published_by" javaType="java.lang.Long"/>
+            <arg column="publisher_name" javaType="string"/>
+            <arg column="page_scope" javaType="string"/>
+            <arg column="scope_repeat" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="workflow" type="com.customization.oaones.messagesend.NoticePageScope$Workflow">
+        <constructor>
+            <idArg column="id" javaType="_int"/>
+            <arg column="activeversionid" javaType="java.lang.Integer"/>
+            <arg column="workflowname" javaType="string"/>
+            <arg column="version_number" javaType="java.lang.Integer"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="workflowOption" type="com.customization.oaones.messagesend.NoticePageScope$Workflow" extends="workflow">
+        <result property="typeId" column="type_id"/>
+        <result property="typeName" column="type_name"/>
+    </resultMap>
+
+    <resultMap id="subject" type="com.customization.oaones.messagesend.NoticeRangeUtil$Subject">
+        <constructor>
+            <idArg column="id" javaType="_int"/>
+            <arg column="subcompanyid1" javaType="java.lang.Integer"/>
+            <arg column="departmentid" javaType="java.lang.Integer"/>
+            <arg column="seclevel" javaType="java.lang.Integer"/>
+            <arg column="jobtitle" javaType="java.lang.Integer"/>
+            <arg column="lastname" javaType="string"/>
+            <arg column="companystartdate" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="recipient" type="com.customization.oaones.messagesend.NoticeRangeUtil$Recipient">
+        <constructor>
+            <idArg column="id" javaType="_int"/>
+            <arg column="subcompanyid1" javaType="java.lang.Integer"/>
+            <arg column="departmentid" javaType="java.lang.Integer"/>
+            <arg column="seclevel" javaType="java.lang.Integer"/>
+            <arg column="jobtitle" javaType="java.lang.Integer"/>
+            <arg column="lastname" javaType="string"/>
+            <arg column="companystartdate" javaType="string"/>
+            <arg column="read_at" javaType="java.lang.Long"/>
+            <arg column="last_viewed" javaType="java.lang.Long"/>
+            <arg column="status" javaType="java.lang.Integer"/>
+            <arg column="attempts" javaType="java.lang.Integer"/>
+            <arg column="finished" javaType="java.lang.Integer"/>
+            <arg column="next_attempt_at" javaType="java.lang.Long"/>
+            <arg column="lease_token" javaType="string"/>
+            <arg column="has_email" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="roleGrant" type="com.customization.oaones.messagesend.NoticeRangeUtil$RoleGrant">
+        <constructor>
+            <arg column="user_id" javaType="_int"/>
+            <arg column="role_id" javaType="_long"/>
+            <arg column="subcompanyid" javaType="java.lang.Long"/>
+            <arg column="rolelevel" javaType="java.lang.Integer"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="choice" type="com.customization.oaones.messagesend.NoticeRangeUtil$Choice">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="item_name" javaType="string"/>
+            <arg column="company_id" javaType="java.lang.Long"/>
+            <arg column="parent_id" javaType="java.lang.Long"/>
+            <arg column="department_id" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="messageCategory" type="com.customization.oaones.messagesend.NoticeDelivery$MessageCategory">
+        <constructor>
+            <idArg column="id" javaType="string"/>
+            <arg column="name" javaType="string"/>
+            <arg column="messagetypeid" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="noticeColumns">
+        n.id, n.title, n.summary, n.notice_type, n.effective_at, n.expires_at,
+        n.popup_enabled, n.manage_scope_id, n.row_version, n.body_format, n.repeat_unit, n.repeat_seconds,
+        n.message_type_id, n.email_enabled, n.publish_status, n.published_at, n.published_by,
+        n.page_scope, n.scope_repeat
+    </sql>
+
+    <sql id="subjectColumns">
+        h.id, h.subcompanyid1, h.departmentid, h.seclevel, h.jobtitle, h.lastname, h.companystartdate
+    </sql>
+
+    <sql id="pageStart">
+        <if test="_databaseId == 'oracle'">select * from (</if>
+        select
+        <if test="_databaseId == 'sqlserver'">top (#{limit})</if>
+    </sql>
+
+    <sql id="pageEnd">
+        <choose>
+            <when test="_databaseId == 'oracle'">) where rownum &lt;= #{limit}</when>
+            <when test="_databaseId == 'mysql'">limit #{limit}</when>
+        </choose>
+    </sql>
+
+    <sql id="keyword">
+        <choose>
+            <when test="_databaseId == 'sqlserver'">
+                #{keyword,javaType=string,typeHandler=org.apache.ibatis.type.NStringTypeHandler}
+            </when>
+            <otherwise>#{keyword}</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="noticeSearch">
+        <if test="keyword != null">
+            and (lower(n.title) like lower(<include refid="keyword"/>) escape '!'
+                 or lower(n.summary) like lower(<include refid="keyword"/>) escape '!')
+        </if>
+        <if test="type != 0">and n.notice_type = #{type}</if>
+    </sql>
+
+    <sql id="adminSearch">
+        <include refid="noticeSearch"/>
+        <if test="publication.status != null">and n.publish_status = #{publication.status}</if>
+        <if test="publication.from != null">and n.published_at >= #{publication.from}</if>
+        <if test="publication.before != null">and n.published_at &lt; #{publication.before}</if>
+    </sql>
+
+    <sql id="effectiveOrder">
+        <if test="cursor != null">
+            and (n.effective_at &lt; #{cursor.time}
+                 or (n.effective_at = #{cursor.time} and n.id &lt; #{cursor.id}))
+        </if>
+        order by n.effective_at desc, n.id desc
+    </sql>
+
+    <!-- 旧通知若没有发布记录，沿用原来可见的生效时间。 -->
+    <sql id="publishedOrderTime">coalesce(n.published_at, n.effective_at)</sql>
+
+    <!-- 历史分钟配置以小时为单位向上取整。 -->
+    <sql id="repeatInterval">
+        case when n.repeat_unit = 1 then n.repeat_seconds + 3599 -
+        <choose>
+            <when test="_databaseId == 'sqlserver'">((n.repeat_seconds + 3599) % 3600)</when>
+            <otherwise>mod(n.repeat_seconds + 3599, 3600)</otherwise>
+        </choose>
+        else n.repeat_seconds end
+    </sql>
+
+    <sql id="choiceRows">
+        <choose>
+            <when test="kind == 'users'">
+                select id, lastname item_name, subcompanyid1 company_id, 0 parent_id, departmentid department_id
+                from HrmResource where id > 0 and status >= 0 and status &lt; 4
+            </when>
+            <when test="kind == 'roles'">
+                select id, rolesname item_name, subcompanyid company_id, 0 parent_id, 0 department_id
+                from HrmRoles where id > 0
+            </when>
+            <when test="kind == 'companies'">
+                select id, subcompanyname item_name, id company_id, supsubcomid parent_id, 0 department_id
+                from HrmSubCompany where id > 0 and (canceled is null or canceled = '0')
+            </when>
+            <otherwise>
+                select id, departmentname item_name, subcompanyid1 company_id, supdepid parent_id, 0 department_id
+                from HrmDepartment where id > 0 and (canceled is null or canceled = '0')
+            </otherwise>
+        </choose>
+    </sql>
+
+    <sql id="titleValue">
+        <choose>
+            <when test="_databaseId == 'sqlserver'">
+                #{title,javaType=string,jdbcType=NVARCHAR,typeHandler=org.apache.ibatis.type.NStringTypeHandler}
+            </when>
+            <otherwise>#{title,javaType=string,jdbcType=VARCHAR}</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="summaryValue">
+        <choose>
+            <when test="_databaseId == 'sqlserver'">
+                #{summary,javaType=string,jdbcType=NVARCHAR,typeHandler=org.apache.ibatis.type.NStringTypeHandler}
+            </when>
+            <otherwise>#{summary,javaType=string,jdbcType=VARCHAR}</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="bodyValue">
+        <choose>
+            <when test="_databaseId == 'sqlserver'">
+                #{body,javaType=string,typeHandler=com.customization.oaones.messagesend.NoticeNTextTypeHandler}
+            </when>
+            <otherwise>#{body,javaType=string,typeHandler=org.apache.ibatis.type.ClobTypeHandler}</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="rangeValue">
+        <choose>
+            <when test="_databaseId == 'sqlserver'">
+                #{range,javaType=string,typeHandler=com.customization.oaones.messagesend.NoticeNTextTypeHandler}
+            </when>
+            <otherwise>#{range,javaType=string,typeHandler=org.apache.ibatis.type.ClobTypeHandler}</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="pageScopeValue">
+        <choose>
+            <when test="_databaseId == 'sqlserver'">
+                #{pageScope,javaType=string,jdbcType=NVARCHAR,typeHandler=org.apache.ibatis.type.NStringTypeHandler}
+            </when>
+            <otherwise>#{pageScope,jdbcType=VARCHAR}</otherwise>
+        </choose>
+    </sql>
+
+    <select id="workflows" resultMap="workflowOption" useCache="false">
+        select w.id, w.activeversionid, w.workflowname, w.version version_number,
+            t.id type_id, t.typename type_name
+        from workflow_base w
+        left join workflow_type t on t.id = w.workflowtype
+        where w.isvalid = '1'
+        <if test="keyword != null">
+            and (lower(w.workflowname) like lower(<include refid="keyword"/>) escape '!'
+            <if test="id != null">or w.id = #{id}</if>)
+        </if>
+        order by case when t.id is null then 1 else 0 end, t.typename, t.id, w.workflowname, w.id
+    </select>
+
+    <select id="workflow" resultMap="workflow" useCache="false">
+        select id, activeversionid, workflowname, version version_number from workflow_base where id = #{id}
+    </select>
+
+    <select id="adminList" resultMap="notice" flushCache="true" useCache="false">
+        <include refid="pageStart"/>
+        <include refid="noticeColumns"/>, null last_viewed, null last_popup_viewed, null range_config,
+            publisher.lastname publisher_name
+        from uf_oaones_messagesend_notice n
+        left join HrmResource publisher on publisher.id = n.published_by
+        where 1 = 1
+        <if test="scopes != null">
+            and n.manage_scope_id in
+            <foreach collection="scopes" item="scope" open="(" separator="," close=")">#{scope}</foreach>
+        </if>
+        <include refid="adminSearch"/>
+        <include refid="effectiveOrder"/>
+        <include refid="pageEnd"/>
+    </select>
+
+    <select id="publicNoticeTypes" resultMap="publicNoticeType" flushCache="true" useCache="false">
+        select d.id as option_id, d.name as option_name, coalesce(d.cancel, 0) as is_cancelled
+        from mode_selectitempage p
+        join mode_selectitempagedetail d on d.mainid = p.id
+        where p.id = #{boxId} and d.pid = 0 and d.statelev = 1 and d.id > 0
+        order by case when d.disorder is null then 1 else 0 end, d.disorder, d.id
+    </select>
+
+    <select id="adminCount" resultType="_long" flushCache="true" useCache="false">
+        select count(*) from uf_oaones_messagesend_notice n
+        where 1 = 1
+        <include refid="adminSearch"/>
+    </select>
+
+    <select id="adminPage" resultMap="notice" flushCache="true" useCache="false">
+        <if test="_databaseId == 'oracle'">select * from (select page_rows.*, rownum page_row from (</if>
+        select <include refid="noticeColumns"/>, null last_viewed, null last_popup_viewed, null range_config,
+            publisher.lastname publisher_name
+        from uf_oaones_messagesend_notice n
+        left join HrmResource publisher on publisher.id = n.published_by
+        where 1 = 1
+        <include refid="adminSearch"/>
+        order by n.effective_at desc, n.id desc
+        <choose>
+            <when test="_databaseId == 'oracle'">
+                ) page_rows where rownum &lt;= (#{offset} + #{limit})) where page_row > #{offset} order by page_row
+            </when>
+            <when test="_databaseId == 'sqlserver'">offset #{offset} rows fetch next #{limit} rows only</when>
+            <otherwise>limit #{limit} offset #{offset}</otherwise>
+        </choose>
+    </select>
+
+    <select id="candidates" resultMap="candidate" flushCache="true" useCache="false">
+        <include refid="pageStart"/>
+        n.id, <include refid="publishedOrderTime"/> sort_at, n.manage_scope_id, n.row_version,
+        <choose>
+            <when test="reminder">r.last_popup_read_at</when>
+            <otherwise>coalesce(r.last_read_at, r.read_at)</otherwise>
+        </choose> last_viewed
+        from uf_oaones_messagesend_notice n
+        left join uf_oaones_messagesend_read r on r.notice_id = n.id and r.user_id = #{userId}
+        where
+        <if test="!reminder">(</if>
+        (n.publish_status = 1 and n.effective_at &lt;= #{now}
+        <if test="reminder">
+            and n.popup_enabled = 1 and (n.expires_at is null or n.expires_at > #{now})
+            <choose>
+                <when test="scopedOnly">and n.page_scope is not null</when>
+                <when test="!scopeAvailable">and n.page_scope is null</when>
+            </choose>
+            <choose>
+                <when test="recurring != null and !recurring">
+                    and n.scope_repeat = 0 and n.repeat_seconds = 0 and r.last_popup_read_at is null
+                </when>
+                <otherwise>
+                    <if test="recurring != null and recurring">and (n.scope_repeat = 1 or n.repeat_seconds > 0)</if>
+                    and (n.scope_repeat = 1 or r.last_popup_read_at is null or (n.repeat_seconds > 0 and
+                         r.last_popup_read_at &lt; (#{now} -
+                    <choose>
+                        <when test="_databaseId == 'sqlserver'">
+                            ((#{now} - n.effective_at) % nullif(<include refid="repeatInterval"/>, 0))
+                        </when>
+                        <otherwise>
+                            mod(#{now} - n.effective_at, nullif(<include refid="repeatInterval"/>, 0))
+                        </otherwise>
+                    </choose>
+                    )))
+                </otherwise>
+            </choose>
+        </if>
+        )
+        <if test="!reminder">or (n.publish_status in (2, 4) and r.notice_id is not null))</if>
+        <if test="!reminder and unreadOnly">and coalesce(r.last_read_at, r.read_at) is null</if>
+        <include refid="noticeSearch"/>
+        <if test="cursor != null">
+            and (<include refid="publishedOrderTime"/> &lt; #{cursor.time}
+                 or (<include refid="publishedOrderTime"/> = #{cursor.time} and n.id &lt; #{cursor.id}))
+        </if>
+        order by sort_at desc, n.id desc
+        <include refid="pageEnd"/>
+    </select>
+
+    <select id="metadata" resultMap="notice" flushCache="true" useCache="false">
+        select <include refid="noticeColumns"/>, n.range_config, null last_viewed, null last_popup_viewed,
+            null publisher_name
+        from uf_oaones_messagesend_notice n
+        where n.id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="find" resultMap="notice" flushCache="true" useCache="false">
+        select <include refid="noticeColumns"/>, n.range_config, coalesce(r.last_read_at, r.read_at) last_viewed,
+            r.last_popup_read_at last_popup_viewed, publisher.lastname publisher_name
+        from uf_oaones_messagesend_notice n
+        left join HrmResource publisher on publisher.id = n.published_by
+        left join uf_oaones_messagesend_read r on r.notice_id = n.id and r.user_id = #{userId}
+        where n.id = #{id}
+    </select>
+
+    <select id="body" resultType="string" flushCache="true" useCache="false">
+        select body_md from uf_oaones_messagesend_notice where id = #{id} and row_version = #{version}
+    </select>
+
+    <select id="allocateNoticeId" databaseId="oracle" resultType="_long">
+        select oaones_messagesend_notice_seq.nextval from dual
+    </select>
+
+    <select id="allocateNoticeId" databaseId="sqlserver" resultType="_long">
+        select next value for oaones_messagesend_notice_seq
+    </select>
+
+    <sql id="insertNoticeSql">
+        insert into uf_oaones_messagesend_notice (
+            <if test="_databaseId != 'mysql'">id,</if>
+            title, summary, notice_type, body_md, effective_at, expires_at, popup_enabled, range_config,
+            manage_scope_id, updated_by, updated_at, body_format, repeat_unit, repeat_seconds,
+            created_by, created_at, row_version, message_type_id, email_enabled, publish_status, page_scope, scope_repeat
+        ) values (
+            <if test="_databaseId != 'mysql'">#{id},</if>
+            <include refid="titleValue"/>, <include refid="summaryValue"/>, #{type}, <include refid="bodyValue"/>,
+            #{effective}, #{expires,jdbcType=BIGINT}, #{popup}, <include refid="rangeValue"/>, #{scope}, #{userId}, #{now},
+            #{format}, #{repeatUnit}, #{repeatSeconds}, #{userId}, #{now}, 1,
+            #{messageTypeId,jdbcType=VARCHAR}, #{emailEnabled}, 0, <include refid="pageScopeValue"/>, #{scopeRepeat}
+        )
+    </sql>
+
+    <insert id="insertNotice" parameterType="map" databaseId="mysql"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        <include refid="insertNoticeSql"/>
+    </insert>
+
+    <insert id="insertNotice" parameterType="map">
+        <include refid="insertNoticeSql"/>
+    </insert>
+
+    <update id="updateNotice" parameterType="map">
+        update uf_oaones_messagesend_notice
+        set title = <include refid="titleValue"/>, summary = <include refid="summaryValue"/>,
+            notice_type = #{type}, body_md = <include refid="bodyValue"/>, effective_at = #{effective},
+            expires_at = #{expires,jdbcType=BIGINT}, popup_enabled = #{popup}, range_config = <include refid="rangeValue"/>,
+            manage_scope_id = #{scope}, updated_by = #{userId}, updated_at = #{now}, body_format = #{format},
+            repeat_unit = #{repeatUnit}, repeat_seconds = #{repeatSeconds}, row_version = row_version + 1,
+            message_type_id = #{messageTypeId,jdbcType=VARCHAR}, email_enabled = #{emailEnabled},
+            page_scope = <include refid="pageScopeValue"/>, scope_repeat = #{scopeRepeat}
+        where id = #{id} and row_version = #{version} and publish_status &lt;&gt; 4
+    </update>
+
+    <update id="transitionNotice" parameterType="map">
+        update uf_oaones_messagesend_notice
+        set publish_status = #{targetStatus}, updated_by = #{userId}, updated_at = #{now},
+            row_version = row_version + 1
+            <if test="newPublication">, published_by = #{userId}, published_at = #{now}</if>
+        where id = #{id} and row_version = #{version} and publish_status = #{currentStatus}
+    </update>
+
+    <insert id="insertRead">
+        insert into uf_oaones_messagesend_read (notice_id, user_id, read_at, last_read_at
+            <if test="popup">, popup_read_at, last_popup_read_at</if>)
+        select n.id, #{userId}, #{now}, #{now}<if test="popup">, #{now}, #{now}</if>
+        from uf_oaones_messagesend_notice n
+        where n.id = #{id} and n.row_version = #{version} and n.publish_status = 1
+          and not exists (
+              select 1 from uf_oaones_messagesend_read r where r.notice_id = n.id and r.user_id = #{userId}
+          )
+    </insert>
+
+    <update id="updateRead">
+        update uf_oaones_messagesend_read
+        set last_read_at = case when coalesce(last_read_at, read_at) &lt; #{now} then #{now} else last_read_at end
+        <if test="popup">
+            , popup_read_at = coalesce(popup_read_at, #{now}),
+            last_popup_read_at = case when last_popup_read_at is null or last_popup_read_at &lt; #{now}
+                then #{now} else last_popup_read_at end
+        </if>
+        where notice_id = #{id} and user_id = #{userId}
+          and (coalesce(last_read_at, read_at) &lt; #{now}
+            <if test="popup">or last_popup_read_at is null or last_popup_read_at &lt; #{now}</if>)
+          and exists (
+              select 1 from uf_oaones_messagesend_notice n where n.id = #{id} and n.row_version = #{version}
+                  and n.publish_status in (1, 2)
+          )
+    </update>
+
+    <update id="clearPopupReads">
+        update uf_oaones_messagesend_read set popup_read_at = null, last_popup_read_at = null
+        where notice_id = #{id} and popup_read_at is not null and user_id in
+        <foreach collection="users" item="user" open="(" separator="," close=")">#{user}</foreach>
+          and exists (select 1 from uf_oaones_messagesend_notice n where n.id = #{id} and n.row_version = #{version})
+    </update>
+
+    <select id="subject" resultMap="subject" flushCache="true" useCache="false">
+        select <include refid="subjectColumns"/>
+        from HrmResource h where h.id = #{id} and h.status >= 0 and h.status &lt; 4
+    </select>
+
+    <!-- 根据 E9 角色的人员、分部、部门和岗位授权读取主组织关系。 -->
+    <select id="roles" resultMap="roleGrant" flushCache="true" useCache="false">
+        select h.id user_id, r.id role_id, r.subcompanyid, m.rolelevel
+        from HrmResource h
+        join HrmRoleMembers m on (
+            (m.resourcetype = 1 and m.resourceid = h.id)
+            or (h.subcompanyid1 > 0 and m.resourcetype = 2 and m.resourceid = h.subcompanyid1
+                and h.seclevel between m.seclevelfrom and m.seclevelto)
+            or (h.departmentid > 0 and m.resourcetype = 3 and m.resourceid = h.departmentid
+                and h.seclevel between m.seclevelfrom and m.seclevelto)
+            or (h.jobtitle > 0 and m.resourcetype = 5 and m.resourceid = h.jobtitle and (
+                m.jobtitlelevel = 1
+                or (m.jobtitlelevel = 2 and m.subdepid = h.subcompanyid1)
+                or (m.jobtitlelevel = 3 and m.subdepid = h.departmentid)
+            ))
+        )
+        join HrmRoles r on r.id = m.roleid
+        where h.status >= 0 and h.status &lt; 4 and h.id in
+        <foreach collection="users" item="id" open="(" separator="," close=")">#{id}</foreach>
+        <if test="roles != null">
+            and r.id in
+            <foreach collection="roles" item="id" open="(" separator="," close=")">#{id}</foreach>
+        </if>
+    </select>
+
+    <select id="reportRecipients" resultMap="recipient" flushCache="true" useCache="false">
+        <include refid="pageStart"/>
+        <include refid="subjectColumns"/>, h.status, case when h.email like '%@%' then 1 else 0 end has_email,
+        <choose>
+            <when test="channel == 0">
+                r.popup_read_at read_at, r.last_popup_read_at last_viewed,
+                null attempts, null finished, null next_attempt_at, null lease_token
+                from HrmResource h
+                left join uf_oaones_messagesend_read r on r.notice_id = #{noticeId} and r.user_id = h.id
+                where h.id > #{afterId}
+                <if test="users == null">and ((h.status >= 0 and h.status &lt; 4) or r.popup_read_at is not null)</if>
+            </when>
+            <otherwise>
+                null read_at, null last_viewed, d.attempts, d.finished, d.next_attempt_at, d.lease_token
+                from HrmResource h
+                left join uf_oaones_messagesend_delivery d on d.notice_id = #{noticeId} and d.user_id = h.id
+                    and d.channel = #{channel} and d.cycle_at = #{cycle}
+                where h.id > #{afterId}
+                <if test="users == null">and ((h.status >= 0 and h.status &lt; 4) or d.notice_id is not null)</if>
+            </otherwise>
+        </choose>
+        <if test="users != null">
+            and h.id in
+            <foreach collection="users" item="user" open="(" separator="," close=")">#{user}</foreach>
+        </if>
+        order by h.id
+        <include refid="pageEnd"/>
+    </select>
+
+    <select id="organizations" resultMap="choice" flushCache="true" useCache="false">
+        <include refid="choiceRows"/>
+        order by item_name, id
+    </select>
+
+    <select id="selected" resultMap="choice" flushCache="true" useCache="false">
+        <include refid="choiceRows"/>
+        and id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="searchChoices" resultMap="choice" flushCache="true" useCache="false">
+        <include refid="pageStart"/>
+        id, item_name, company_id, parent_id, department_id
+        from (<include refid="choiceRows"/>) c
+        <where>
+            <if test="!companies.isEmpty()">
+                and company_id in
+                <foreach collection="companies" item="id" open="(" separator="," close=")">#{id}</foreach>
+            </if>
+            <if test="department > 0">and department_id = #{department}</if>
+            <if test="grantColumn != null">
+                and
+                <choose>
+                    <when test="grantColumn == 'id'">id</when>
+                    <when test="grantColumn == 'departmentid'">department_id</when>
+                    <otherwise>company_id</otherwise>
+                </choose>
+                in
+                <foreach collection="grants" item="id" open="(" separator="," close=")">#{id}</foreach>
+            </if>
+            <if test="keyword != null">
+                and (lower(item_name) like lower(<include refid="keyword"/>) escape '!'
+                <if test="keywordId != null">or id = #{keywordId}</if>
+                )
+            </if>
+        </where>
+        order by item_name, id
+        <include refid="pageEnd"/>
+    </select>
+
+    <select id="messageCategories" resultMap="messageCategory" flushCache="true" useCache="false">
+        select id, name, messagetypeid from ecology_biz_mobile_config
+        where (isshow = 'y' or isshow is null) and enable = 'y' and (enablepc = 'y' or enableem = 'y')
+        order by name, id
+    </select>
+
+    <select id="customMessageSources" resultType="string" flushCache="true" useCache="false">
+        select id from ecology_message_type where custom_id is not null or isdefault = 'n'
+    </select>
+
+    <select id="deliveryNotices" resultMap="notice" flushCache="true" useCache="false">
+        <include refid="pageStart"/>
+        <include refid="noticeColumns"/>, n.range_config, null last_viewed, null last_popup_viewed, null publisher_name
+        from uf_oaones_messagesend_notice n
+        where n.id > #{afterId} and n.publish_status = 1 and n.effective_at &lt;= #{now}
+          and (n.expires_at is null or n.expires_at > #{now})
+          and n.page_scope is null and (n.message_type_id is not null or n.email_enabled = 1)
+        order by n.id
+        <include refid="pageEnd"/>
+    </select>
+
+    <select id="deliveryRecipients" resultMap="recipient" flushCache="true" useCache="false">
+        <include refid="pageStart"/>
+        <include refid="subjectColumns"/>, null read_at, null last_viewed, h.status,
+            null attempts, null finished, null next_attempt_at, null lease_token, 0 has_email
+        from HrmResource h
+        left join uf_oaones_messagesend_delivery d on d.notice_id = #{id} and d.channel = #{channel}
+            and d.cycle_at = #{cycle} and d.user_id = h.id
+        where h.id > #{afterId} and h.status >= 0 and h.status &lt; 4
+          and (d.notice_id is null or (d.finished = 0 and d.next_attempt_at &lt;= #{now} and d.attempts &lt; 5))
+        <if test="channel == 2">and h.email like '%@%'</if>
+        order by h.id
+        <include refid="pageEnd"/>
+    </select>
+
+    <sql id="deliveryNoticeVersion">
+        n.id = #{id} and n.row_version = #{version} and n.publish_status = 1
+        and n.effective_at &lt;= #{now} and (n.expires_at is null or n.expires_at > #{now})
+    </sql>
+
+    <sql id="deliveryKey">
+        notice_id = #{id} and channel = #{channel} and cycle_at = #{cycle} and user_id = #{userId}
+    </sql>
+
+    <insert id="insertDelivery" parameterType="map">
+        insert into uf_oaones_messagesend_delivery
+            (notice_id, channel, cycle_at, user_id, lease_token, next_attempt_at, attempts, finished)
+        select n.id, #{channel}, #{cycle}, #{userId}, #{token}, #{next}, 1, 0
+        from uf_oaones_messagesend_notice n
+        where <include refid="deliveryNoticeVersion"/>
+          and not exists (select 1 from uf_oaones_messagesend_delivery where <include refid="deliveryKey"/>)
+    </insert>
+
+    <update id="claimDelivery" parameterType="map">
+        update uf_oaones_messagesend_delivery
+        set lease_token = #{token}, next_attempt_at = #{next}, attempts = attempts + 1
+        where <include refid="deliveryKey"/>
+          and finished = 0 and next_attempt_at &lt;= #{now} and attempts &lt; #{maxAttempts}
+          and exists (select 1 from uf_oaones_messagesend_notice n where <include refid="deliveryNoticeVersion"/>)
+    </update>
+
+    <update id="finishDelivery" parameterType="map">
+        update uf_oaones_messagesend_delivery
+        set finished = #{finished}, next_attempt_at = #{next}, lease_token = null
+        where <include refid="deliveryKey"/> and lease_token = #{token}
+    </update>
+
+    <update id="requeueDelivery" parameterType="map">
+        update uf_oaones_messagesend_delivery
+        set finished = 0, attempts = 0, next_attempt_at = #{now}, lease_token = null
+        where <include refid="deliveryKey"/> and attempts > 0
+          and (lease_token is null or next_attempt_at &lt;= #{now})
+          and exists (select 1 from uf_oaones_messagesend_notice n where <include refid="deliveryNoticeVersion"/>
+            <choose>
+                <when test="channel == 1">and n.message_type_id is not null</when>
+                <otherwise>and n.email_enabled = 1</otherwise>
+            </choose>
+          )
+          and exists (select 1 from HrmResource h where h.id = #{userId} and h.status >= 0 and h.status &lt; 4
+            <if test="channel == 2">and h.email like '%@%'</if>
+          )
+    </update>
+</mapper>
