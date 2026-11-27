@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" trimDirectiveWhitespaces="true" %>
-<%@ page import="com.customization.oaones.messagesend.NoticeAdminAction,com.customization.oaones.messagesend.NoticeSupport,weaver.hrm.User,weaver.general.BaseBean" %>
+<%@ page import="com.customization.oaones.messagesend.NoticeAdminAction,com.customization.oaones.messagesend.NoticeSupport,weaver.hrm.User,weaver.general.BaseBean,weaver.general.Util" %>
 <%
     response.setHeader("Cache-Control", "private, no-store");
     response.setHeader("Content-Security-Policy", "frame-ancestors 'self'");
@@ -15,6 +15,11 @@
     }
     if (!noticeAdmin) { response.sendError(403, "没有通知维护权限"); return; }
     String ctx = request.getContextPath();
+    BaseBean noticeConfig = new BaseBean();
+    int imageCategoryId = Util.getIntValue(noticeConfig.getPropValue("oaones.messagesend", "notice.image.category.id"), 0);
+    int fileCategoryId = Util.getIntValue(noticeConfig.getPropValue("oaones.messagesend", "notice.file.category.id"), 0);
+    String imageCategory = imageCategoryId > 0 ? String.valueOf(imageCategoryId) : "";
+    String fileCategory = fileCategoryId > 0 ? String.valueOf(fileCategoryId) : "";
 %>
 <!doctype html>
 <html lang="zh-CN">
@@ -24,13 +29,18 @@
     <title>系统通知维护</title>
     <link rel="stylesheet" href="<%=ctx%>/contractmanagement/layui/css/layui.css">
     <link rel="stylesheet" href="<%=ctx%>/oaones/scripts/css/style.css?v=2026112501">
-    <link rel="stylesheet" href="assets/notice.css?v=2026112609">
+    <link rel="stylesheet" href="assets/notice.css?v=2026112708">
+    <link rel="stylesheet" href="assets/notice-image-viewer.css?v=2026112701" data-notice-image-viewer>
 </head>
 <body class="notice-admin">
 <% if (application.getResource("/weaver/init.jsp") != null) { %>
     <jsp:include page="/weaver/init.jsp" flush="false" />
 <% } %>
-<main id="noticeAdmin" class="notice-admin-shell" data-api="api.jsp">
+<main id="noticeAdmin" class="notice-admin-shell" data-api="api.jsp"
+      data-upload-url="<%=ctx%>/api/doc/upload/uploadFile2Doc"
+      data-download-url="<%=ctx%>/weaver/weaver.file.FileDownload"
+      data-document-url="<%=ctx%>/docs/docs/DocDsp.jsp"
+      data-image-category="<%=imageCategory%>" data-file-category="<%=fileCategory%>">
     <header class="notice-admin-header" id="noticeAdminHeader">
         <div class="notice-admin-heading">
             <h1>系统通知维护</h1>
@@ -159,7 +169,7 @@
                                 <input id="noticeEffectiveAt" name="effectiveAt" type="text" data-oaones-date="datetime" required>
                             </div>
                             <div class="notice-field">
-                                <label for="noticeExpiresAt">失效时间（选填,留空表示永久有效）</label>
+                                <label for="noticeExpiresAt">失效时间（留空表示永久有效）</label>
                                 <input id="noticeExpiresAt" name="expiresAt" type="text" data-oaones-date="datetime"
                                        aria-describedby="noticeExpiryHint">
                             </div>
@@ -202,8 +212,14 @@
                                     <option value="richtext">富文本</option>
                                 </select>
                             </label>
-                            <button class="notice-button" type="button" id="previewNotice" aria-haspopup="dialog"
-                                    aria-controls="noticePreviewDialog" disabled>预览</button>
+                            <div class="notice-actions">
+                                <div id="noticeAttachmentTools" class="notice-actions" role="group" aria-label="正文附件">
+                                    <button class="notice-button" id="noticeAttachmentImage" type="button" title="上传并插入图片">图片</button>
+                                    <button class="notice-button" id="noticeAttachmentLink" type="button" title="上传并插入文件链接">文件</button>
+                                </div>
+                                <button class="notice-button" type="button" id="previewNotice" aria-haspopup="dialog"
+                                        aria-controls="noticePreviewDialog" disabled>预览</button>
+                            </div>
                         </div>
                         <label class="notice-field" id="noticeSourceField">通知正文
                             <textarea name="body" rows="12" maxlength="64000" required></textarea>
@@ -211,6 +227,14 @@
                         <div class="notice-field" id="noticeRichField" hidden>
                             <span id="noticeRichLabel">通知正文</span>
                             <div id="noticeRichEditor"></div>
+                            <div id="noticeImageSelection" class="notice-image-selection" hidden>
+                                <button class="notice-image-resize" type="button" data-edge="top" aria-label="从上边调整图片高度"></button>
+                                <button class="notice-image-resize" type="button" data-edge="right" aria-label="从右边调整图片宽度"></button>
+                                <button class="notice-image-resize" type="button" data-edge="bottom" aria-label="从下边调整图片高度"></button>
+                                <button class="notice-image-resize" type="button" data-edge="left" aria-label="从左边调整图片宽度"></button>
+                                <button class="notice-image-resize" type="button" data-edge="corner" aria-label="等比调整图片大小"
+                                        title="拖动或使用方向键调整图片大小"></button>
+                            </div>
                             <input type="hidden" id="noticeRichHtml">
                         </div>
                     </div>
@@ -304,6 +328,7 @@
             <div class="notice-md" id="noticePreviewBody"></div>
         </article>
     </dialog>
+    <input id="noticeAttachmentFile" type="file" hidden>
     <div class="notice-editor-tooltip" id="noticeEditorTooltip" role="tooltip" hidden></div>
     <p class="notice-sr-only" id="editorStatus" role="status" aria-live="polite"></p>
 </main>
@@ -313,12 +338,15 @@
 <script src="<%=ctx%>/oaones/scripts/js/picker.js?v=2026112601"></script>
 <script src="<%=ctx%>/oaones/scripts/js/toast.js?v=2026112501"></script>
 <script src="<%=ctx%>/oaones/scripts/js/datetime.js?v=2026112501"></script>
-<script src="<%=ctx%>/oaones/scripts/js/richtext.js?v=2026112503"></script>
+<script src="<%=ctx%>/oaones/scripts/js/richtext.js?v=2026112702"></script>
 <script src="<%=ctx%>/oaones/scripts/js/tabs.js?v=2026112601"></script>
-<script src="assets/notice-api.js?v=2026112510"></script>
+<script src="assets/notice-api.js?v=2026112701"></script>
 <script src="assets/notice-list-pager.js?v=2026112511"></script>
 <script src="assets/notice-splitter.js?v=2026112507"></script>
 <script src="assets/notice-report.js?v=2026112603"></script>
-<script src="assets/notice-admin.js?v=2026112608"></script>
+<script src="assets/notice-attachments.js?v=2026112704"></script>
+<script src="assets/notice-rich-image.js?v=2026112702"></script>
+<script src="assets/notice-image-viewer.js?v=2026112702"></script>
+<script src="assets/notice-admin.js?v=2026112706"></script>
 </body>
 </html>

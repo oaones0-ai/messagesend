@@ -16,7 +16,8 @@
     <title>系统更新说明</title>
     <link rel="stylesheet" href="<%=ctx%>/contractmanagement/layui/css/layui.css">
     <link rel="stylesheet" href="<%=ctx%>/oaones/scripts/css/style.css?v=2026112501">
-    <link rel="stylesheet" href="assets/notice.css?v=2026112603">
+    <link rel="stylesheet" href="assets/notice.css?v=2026112708">
+    <link rel="stylesheet" href="assets/notice-image-viewer.css?v=2026112701" data-notice-image-viewer>
 </head>
 <body class="notice-popup-body">
 <% if (application.getResource("/weaver/init.jsp") != null) { %>
@@ -73,6 +74,7 @@
 <script src="assets/notice-api.js?v=2026112510"></script>
 <script src="assets/notice-list-pager.js?v=2026112511"></script>
 <script src="assets/notice-splitter.js?v=2026112507"></script>
-<script src="assets/notice-popup.js?v=2026112603"></script>
+<script src="assets/notice-image-viewer.js?v=2026112702"></script>
+<script src="assets/notice-popup.js?v=2026112701"></script>
 </body>
 </html>

@@ -19,13 +19,21 @@
     const listStatus = el("adminListStatus");
     const previewDialog = el("noticePreviewDialog");
     const previewType = el("noticePreviewType");
+    const previewImages = OaonesNoticeImageViewer.bind(el("noticePreviewBody"));
+    const attachmentFile = el("noticeAttachmentFile");
+    const attachmentTools = el("noticeAttachmentTools");
+    const attachmentButtons = { image: el("noticeAttachmentImage"), file: el("noticeAttachmentLink") };
+    const attachments = OaonesNoticeAttachments;
+    const richEditor = el("noticeRichEditor");
     const rich = OaonesRichText.init({
-        mount: "noticeRichEditor",
+        mount: richEditor,
         input: "noticeRichHtml",
         placeholder: "请输入通知正文",
         toolbar: "standard"
     });
     rich.body.setAttribute("aria-labelledby", "noticeRichLabel");
+    const richToolbar = richEditor.querySelector(".rt-tool");
+    const richImages = OaonesNoticeRichImage.bind(richEditor, rich, el("noticeImageSelection"));
     const date = window.OaonesDate;
     const dates = ["effectiveAt", "expiresAt"];
     date.init(editor);
@@ -62,6 +70,8 @@
     let previewRequest = 0;
     let applied = {};
     let saving = false;
+    let uploading = false;
+    let attachmentTarget;
     let feedbackAnchor;
     let previousDescription;
     const editorTabs = OaonesTabs.bind({
@@ -340,20 +350,85 @@
         fieldset.disabled = disabled;
         previewButton.disabled = saveButton.disabled = disabled;
         rich.setDisabled(disabled);
+        richImages.refresh();
+        Object.values(attachmentButtons).forEach(button => { button.disabled = disabled; });
         publicationActions.querySelectorAll("button").forEach(button => { button.disabled = disabled; });
         if (disabled) { date.close(); }
     }
 
     function renderBody() {
         const visual = format === "richtext";
+        richImages.select(null);
         el("noticeSourceField").hidden = visual;
         fields.body.disabled = visual;
         el("noticeRichField").hidden = !visual;
+        const toolbar = visual ? richToolbar : attachmentTools;
+        Object.values(attachmentButtons).forEach(button => {
+            button.classList.toggle("rt-btn", visual);
+            button.classList.toggle("notice-button", !visual);
+            if (button.parentElement !== toolbar) { toolbar.append(button); }
+        });
+        attachmentTools.hidden = visual;
         if (!visual) { fields.body.value = drafts[format] || ""; }
     }
 
     function body() {
-        return format === "richtext" ? rich.getHtml() : fields.body.value;
+        return format === "richtext" ? attachments.richTextHtml(rich) : fields.body.value;
+    }
+
+    function selectAttachment(kind, trigger) {
+        if (fieldset.disabled || uploading) { return; }
+        if (!root.dataset[kind + "Category"]) {
+            showEditorFeedback(trigger, `请在 oaones.messagesend.properties 中配置${kind === "image" ? "图片" : "文件"}目录`);
+            return;
+        }
+        const selection = window.getSelection();
+        const range = selection.rangeCount ? selection.getRangeAt(0) : null;
+        const caret = format === "richtext" && range && rich.body.contains(range.commonAncestorContainer)
+            ? range.cloneRange() : null;
+        caret?.collapse(false);
+        attachmentTarget = { kind, trigger, caret, offset: fields.body.selectionEnd, format, version: editorRequest };
+        attachmentFile.value = "";
+        attachmentFile.accept = kind === "image" ? attachments.imageAccept : "";
+        attachmentFile.click();
+    }
+
+    async function insertAttachment() {
+        const target = attachmentTarget;
+        const file = attachmentFile.files[0];
+        attachmentTarget = null;
+        if (!file || !target || target.version !== editorRequest || target.format !== format || fieldset.disabled) { return; }
+
+        const label = target.kind === "image" ? "图片" : "文件";
+        uploading = true;
+        previewRequest++;
+        setEditingDisabled(true);
+        editorTabButtons.forEach(button => { button.disabled = true; });
+        showEditorFeedback(target.trigger, "正在上传" + label + "…");
+        try {
+            const result = await attachments.upload(api, root.dataset, target.kind, file);
+            const markup = attachments.markup(result, format);
+            if (body().length + markup.length > fields.body.maxLength) { throw new Error("正文过长，无法插入" + label); }
+
+            setEditingDisabled(false);
+            if (format === "richtext") {
+                if (!attachments.insertRichText(rich, target.caret, markup)) { throw new Error("无法在正文插入" + label); }
+                if (result.kind === "image") {
+                    richImages.select(Array.from(rich.body.querySelectorAll("img[src]"))
+                        .find(image => image.getAttribute("src") === result.url));
+                }
+            } else {
+                fields.body.setRangeText(markup, target.offset, target.offset, "end");
+                fields.body.focus();
+            }
+            clearEditorFeedback();
+        } catch (error) {
+            showEditorFeedback(target.trigger, error.message);
+        } finally {
+            uploading = false;
+            editorTabButtons.forEach(button => { button.disabled = false; });
+            setEditingDisabled(false);
+        }
     }
 
     function showHireOptions() {
@@ -575,7 +650,7 @@
     }
 
     async function edit(button) {
-        if (saving) { return; }
+        if (saving || uploading) { return; }
         const request = ++editorRequest;
         setEditingDisabled(true);
         report.close();
@@ -673,7 +748,7 @@
         clearEditorFeedback();
         const message = transitionPrompts[action] + (dirty ? "本次未保存的编辑不会保留。" : "");
         OaonesToast.confirm(message, async () => {
-            if (request !== editorRequest || saving) { return; }
+            if (request !== editorRequest || saving || uploading) { return; }
             saving = true;
             previewRequest++;
             setEditingDisabled(true);
@@ -705,7 +780,7 @@
             el("noticePreviewTitle").textContent = title;
             previewType.textContent = type;
             previewType.hidden = !type;
-            el("noticePreviewBody").innerHTML = result.html;
+            previewImages.render(result.html);
             previewDialog.showModal();
             clearEditorFeedback();
         } catch (error) {
@@ -775,6 +850,13 @@
         clearEditorFeedback();
         renderBody();
     });
+    Object.entries(attachmentButtons).forEach(([kind, button]) => {
+        button.addEventListener("mousedown", event => {
+            if (format === "richtext") { event.preventDefault(); }
+        });
+        button.addEventListener("click", () => selectAttachment(kind, button));
+    });
+    attachmentFile.addEventListener("change", insertAttachment);
     publicationActions.addEventListener("click", event => {
         const button = event.target.closest("button[data-transition]");
         if (button) { requestTransition(button); }
@@ -788,7 +870,7 @@
     reportButton.addEventListener("click", () => { if (current && !saving) { report.open(current); } });
     previewButton.addEventListener("click", showPreview);
     el("newNotice").addEventListener("click", () => {
-        if (!saving) {
+        if (!saving && !uploading) {
             resetEditor(null);
             editorTabs.switchTo("settings");
             fields.title.focus();

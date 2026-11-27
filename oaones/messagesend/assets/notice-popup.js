@@ -19,6 +19,7 @@
     const retryRead = el("noticeRetryRead");
     const discard = el("noticeDiscard");
     const listStatus = el("listStatus");
+    const detailImages = OaonesNoticeImageViewer.bind(el("noticeBody"));
     const query = new URLSearchParams(location.search);
     const layerFrame = query.get("layer") === "1" && window.parent !== window;
     let portalContext;
@@ -88,6 +89,7 @@
         rendered = null;
         el("detailTitle").hidden = true;
         el("detailRetry").hidden = true;
+        detailImages.close();
         el("noticeBody").replaceChildren();
         el("detailStatus").textContent = message;
         el("noticeDetail").scrollTop = 0;
@@ -115,7 +117,7 @@
                 el("detailStatus").textContent = "已删除";
                 return;
             }
-            el("noticeBody").innerHTML = notice.html;
+            detailImages.render(notice.html);
             el("detailStatus").textContent = "";
             rendered = { id, version };
             recordVisible();
@@ -262,6 +264,7 @@
     }
 
     async function requestClose() {
+        if (detailImages.close()) { return; }
         if (saving || closed) { return; }
         if (!seen.size && !readRequest) { finish(); return; }
         saving = true;
@@ -330,7 +333,7 @@
     });
     document.addEventListener("visibilitychange", recordVisible);
     document.addEventListener("keydown", event => {
-        if (closed) { return; }
+        if (closed || detailImages.isOpen()) { return; }
         if (event.key === "Escape") {
             event.preventDefault();
             event.stopPropagation();

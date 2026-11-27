@@ -1,6 +1,5 @@
 package com.customization.oaones.messagesend;
 
-import java.net.URI;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -553,11 +552,21 @@ final class NoticeMarkdown {
                     String destination = text.substring(destinationStart + 1, destinationEnd);
                     Matcher link = LINK.matcher(destination);
                     if (destination.trim().isEmpty() || link.matches()) {
-                        if (!image) {
-                            String url = destination.trim().isEmpty() ? "" : link.group(1) == null ? link.group(2) : link.group(1);
-                            String title = destination.trim().isEmpty() ? null
-                                    : link.group(3) != null ? link.group(3) : link.group(4) != null ? link.group(4) : link.group(5);
-                            openLink(html, decode(url), title == null ? null : decode(title));
+                        String url = destination.trim().isEmpty() ? "" : decode(link.group(1) == null ? link.group(2) : link.group(1));
+                        String title = destination.trim().isEmpty() ? null
+                                : link.group(3) != null ? link.group(3) : link.group(4) != null ? link.group(4) : link.group(5);
+                        if (image) {
+                            if (NoticeHtml.allowedImage(url)) {
+                                html.append("<img src=\"");
+                                escape(html, url);
+                                html.append("\" alt=\"");
+                                escape(html, decode(text.substring(opening + 1, labelEnd)));
+                                html.append('"');
+                                appendTitle(html, title == null ? null : decode(title));
+                                html.append('>');
+                            }
+                        } else {
+                            openLink(html, url, title == null ? null : decode(title));
                             render(html, opening + 1, labelEnd, depth + 1, false);
                             html.append("</a>");
                         }
@@ -572,10 +581,10 @@ final class NoticeMarkdown {
 
     private static boolean autolink(StringBuilder html, String target) {
         String url = target;
-        if (!allowedUrl(url) && EMAIL.matcher(target).matches()) {
+        if (!NoticeHtml.allowedLink(url) && EMAIL.matcher(target).matches()) {
             url = "mailto:" + target;
         }
-        if (!allowedUrl(url)) {
+        if (!NoticeHtml.allowedLink(url)) {
             return false;
         }
         openLink(html, url, null);
@@ -586,28 +595,21 @@ final class NoticeMarkdown {
 
     private static void openLink(StringBuilder html, String url, String title) {
         html.append("<a");
-        if (allowedUrl(url)) {
+        if (NoticeHtml.allowedLink(url)) {
             html.append(" href=\"");
             escape(html, url);
             html.append('"');
         }
+        appendTitle(html, title);
+        html.append('>');
+    }
+
+    private static void appendTitle(StringBuilder html, String title) {
         if (title != null) {
             html.append(" title=\"");
             escape(html, title);
             html.append('"');
         }
-        html.append('>');
-    }
-
-    private static boolean allowedUrl(String url) {
-        URI uri;
-        try {
-            uri = URI.create(url);
-        } catch (IllegalArgumentException invalid) {
-            return false;
-        }
-        String scheme = uri.getScheme();
-        return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme) || "mailto".equalsIgnoreCase(scheme);
     }
 
     private static String decode(String text) {

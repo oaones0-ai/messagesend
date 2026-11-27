@@ -3,14 +3,17 @@ package com.customization.oaones.messagesend;
 import com.customization.oaones.messagesend.NoticeDelivery.ReportChannel;
 import com.customization.oaones.messagesend.NoticeRangeUtil.PopupViewFilter;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
 import weaver.formmode.interfaces.action.BaseAction;
 import weaver.hrm.User;
 
 import javax.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -64,7 +67,13 @@ public final class NoticeAdminAction extends BaseAction {
                     NoticeStore.Notice notice = managed(store, id(request), user);
                     Map<String, Object> data = notice.adminSummary(zone);
                     String body = store.body(notice);
-                    data.put("body", notice.bodyFormat == NoticeBody.RICH_TEXT ? notice.bodyFormat.render(body) : body);
+                    if (notice.bodyFormat == NoticeBody.RICH_TEXT) {
+                        data.put("body", NoticeHtml.editorHtml(body));
+                    } else {
+                        data.put("body", body);
+                        // 源码只填入 textarea。保留原文字节，不让 OA 的显示链接签名改变可编辑源码。
+                        data.put("bodySource", Base64.getEncoder().encodeToString(body.getBytes(StandardCharsets.UTF_8)));
+                    }
                     NoticeRangeUtil.Range range = NoticeRangeUtil.range(notice);
                     data.put("range", directory.describe(range, 0, NoticeRecipientScope.forUser(user)));
                     data.put("newEmployeeDays", range.newEmployeeDays);
@@ -232,7 +241,8 @@ public final class NoticeAdminAction extends BaseAction {
         String html = format.render(body);
         if (html.trim().isEmpty()) { throw bad("请输入可显示的通知正文"); }
         if (format == NoticeBody.RICH_TEXT) {
-            if (!Jsoup.parseBodyFragment(html).body().hasText()) { throw bad("请输入富文本正文"); }
+            Element content = Jsoup.parseBodyFragment(html).body();
+            if (!content.hasText() && content.getElementsByTag("img").isEmpty()) { throw bad("请输入富文本正文"); }
             if (html.length() > NoticeMarkdown.MAX_LENGTH) { throw bad("富文本正文过长"); }
             body = html;
         }

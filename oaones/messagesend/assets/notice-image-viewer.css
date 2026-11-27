@@ -1,0 +1,17 @@
+.notice-image-viewer {
+    position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+    box-sizing: border-box; margin: 0; padding: 0; border: 0; background: transparent; color: #fff;
+}
+.notice-image-viewer[open] { display: grid; place-items: center; }
+.notice-image-viewer::backdrop { background: #10151cd9; }
+.notice-image-viewer > img {
+    display: block; width: 80vw; height: 80vh; height: 80dvh; max-width: none; max-height: none;
+    object-fit: contain; cursor: zoom-out;
+}
+.notice-image-viewer > .notice-image-close {
+    position: absolute; top: 12px; right: 12px; min-height: 36px; padding: 0 12px;
+    border: 1px solid #ffffff80; border-radius: 6px; background: #293340; color: inherit;
+    font: 14px/1.5 "Microsoft YaHei", "PingFang SC", Arial, sans-serif; cursor: pointer;
+}
+.notice-image-viewer > .notice-image-close:hover { background: #394759; }
+.notice-image-viewer > .notice-image-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

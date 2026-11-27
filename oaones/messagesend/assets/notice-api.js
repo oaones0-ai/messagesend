@@ -68,7 +68,12 @@
                 }
                 if (typeof payload?.ok !== "boolean") { throw unexpectedResponse(response); }
                 if (!response.ok || !payload.ok) { throw error(payload.message || "通知请求失败", payload.code); }
-                return payload.data;
+                const data = payload.data;
+                if (action === "admin.detail" && typeof data?.bodySource === "string") {
+                    const bytes = Uint8Array.from(global.atob(data.bodySource), char => char.charCodeAt(0));
+                    data.body = new TextDecoder().decode(bytes);
+                }
+                return data;
             } catch (cause) {
                 if (cause.name === "AbortError") { throw error("请求超时，请稍后重试", "TIMEOUT"); }
                 if (cause instanceof TypeError) { throw error("连接失败，请稍后重试", "CONNECTION_FAILED"); }
